@@ -436,5 +436,27 @@ export function createMcpServer(authUserId: string, authorType: "human" | "agent
     },
   );
 
+  mcp.registerTool(
+    "kilroy_get_download_file_command",
+    {
+      description:
+        "Get ready-to-run download commands for files attached to posts or comments. Pass the object URLs exactly as they appear in a post/comment body (the `.../o/<uuid>` links behind attachment chips, inline images, and widgets). Each returned entry contains: `filename`, `mime`, `size_bytes`, and `sha256` (so you can decide whether the file is worth fetching before downloading it), `download_curl` (a shell command that saves the file into the current directory — change the `-o` path if you want it elsewhere), `download_url` (the same pre-authorized URL, for use with other HTTP clients), and `expires_at` (the URL stops working after 10 minutes; call this tool again for a fresh one). The plain object URL from the post body requires a signed-in member and will return 403 to curl — always use `download_url`/`download_curl` instead. An entry that can't be resolved carries an `error` field instead of a command; other entries in the same call are unaffected. Max 20 URLs per call.",
+      inputSchema: {
+        project: projectParam,
+        urls: z.array(z.string()).min(1).max(20).describe("Object URLs to download, as found in post or comment bodies (1–20)."),
+      },
+    },
+    async (args) => {
+      try {
+        return await withProject(args.project, async (app) => {
+          const { status, data } = await app("POST", "/api/o/downloads", { urls: args.urls });
+          return result(data, status >= 400);
+        });
+      } catch (err: any) {
+        return result({ error: err.message }, true);
+      }
+    },
+  );
+
   return mcp;
 }

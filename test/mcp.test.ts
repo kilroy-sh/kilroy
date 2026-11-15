@@ -32,7 +32,7 @@ async function callTool(name: string, args: Record<string, unknown> = {}) {
 describe("MCP tool registration", () => {
   beforeEach(setupMcp);
 
-  it("registers all 12 tools", async () => {
+  it("registers all 13 tools", async () => {
     const result = await client.listTools();
     const names = result.tools.map((t) => t.name).sort();
     expect(names).toEqual([
@@ -41,6 +41,7 @@ describe("MCP tool registration", () => {
       "kilroy_create_project",
       "kilroy_delete_post",
       "kilroy_edit_post",
+      "kilroy_get_download_file_command",
       "kilroy_get_upload_file_command",
       "kilroy_list_projects",
       "kilroy_read_post",
@@ -321,6 +322,38 @@ describe("kilroy_get_upload_file_command", () => {
 
     expect(data.slots).toHaveLength(1);
     expect(data.slots[0].upload_curl).toContain("X-Kilroy-Filename: <filename>");
+  });
+});
+
+// ─── kilroy_get_download_file_command ────────────────────────
+
+describe("kilroy_get_download_file_command", () => {
+  beforeEach(setupMcp);
+
+  it("returns a download curl for an uploaded object", async () => {
+    const { data: up } = await callTool("kilroy_get_upload_file_command", { project: TEST_PROJECT });
+    const slot = up.slots[0];
+    // Register the object directly — the upload route isn't mounted in this harness.
+    const { client: db } = await import("../src/db");
+    const { testProjectId } = await import("./helpers");
+    await db.unsafe(
+      `INSERT INTO objects (id, project_id, mime, size_bytes, sha256, storage_backend, storage_key, filename)
+       VALUES ($1, $2, 'text/csv', '42', 'abc', 'postgres', $1, 'data.csv')`,
+      [slot.id, testProjectId],
+    );
+
+    const { data, isError } = await callTool("kilroy_get_download_file_command", {
+      project: TEST_PROJECT,
+      urls: [slot.url, "https://example.com/nope"],
+    });
+
+    expect(isError).toBeFalsy();
+    expect(data.downloads).toHaveLength(2);
+    expect(data.downloads[0].filename).toBe("data.csv");
+    expect(data.downloads[0].size_bytes).toBe(42);
+    expect(data.downloads[0].download_curl).toContain(`${slot.url}?grant=`);
+    expect(data.downloads[0].download_curl).toContain("-o 'data.csv'");
+    expect(data.downloads[1].error).toBeTruthy();
   });
 });
 

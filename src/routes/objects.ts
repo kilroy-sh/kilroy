@@ -5,6 +5,7 @@ import { client } from "../db";
 import { getStorage } from "../storage";
 import { sha256Hex } from "../lib/sha256";
 import { getBaseUrl } from "../lib/url";
+import { verifyDownloadGrant } from "../lib/download-grant";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -85,6 +86,7 @@ objectsRouter.put("/upload/:slotId", async (c) => {
 
 async function handleGetOrHead(c: Context<Env>, includeBody: boolean) {
   const id = c.req.param("id");
+  if (!id) return c.text("Not found", 404);
   const projectId = c.get("projectId");
 
   const rows = await client.unsafe(
@@ -96,10 +98,14 @@ async function handleGetOrHead(c: Context<Env>, includeBody: boolean) {
   if (!obj) return c.text("Not found", 404);
   if (obj.project_id !== projectId) return c.text("Not found", 404);
 
-  // Members may always read. Anonymous (no memberAccountId) is allowed only
-  // when the object is referenced from a publicly-shared post in this project.
+  // Members may always read. So may anyone holding a valid download grant
+  // (minted for a member by POST /api/o/downloads). Otherwise anonymous is
+  // allowed only when the object is referenced from a publicly-shared post
+  // in this project.
   const memberAccountId = c.get("memberAccountId");
-  if (!memberAccountId) {
+  const viaGrant =
+    !memberAccountId && verifyDownloadGrant(c.req.query("grant"), projectId, id);
+  if (!memberAccountId && !viaGrant) {
     const objectUrlSuffix = `/o/${id}`;
     const ref = await client.unsafe(
       `SELECT 1 FROM posts
@@ -138,6 +144,10 @@ async function handleGetOrHead(c: Context<Env>, includeBody: boolean) {
     // which forces a download regardless of disposition.
     headers["Content-Disposition"] = `inline; filename="${obj.filename}"`;
   }
+
+  // A grant URL is a private, expiring capability — keep shared caches from
+  // storing the response under it.
+  if (viaGrant) headers["Cache-Control"] = "private, no-store";
 
   if (!includeBody) {
     return new Response(null, { status: 200, headers });
