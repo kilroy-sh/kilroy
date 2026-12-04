@@ -212,7 +212,77 @@ function buildMarked(highlighter: HighlighterCore | null) {
     });
   }
 
+  // Registered last so it runs before the Shiki renderer. The source stays
+  // visible as a code block until (or if) the diagram renders.
+  instance.use({
+    renderer: {
+      code({ text, lang }) {
+        if (lang?.trim().split(/\s/)[0].toLowerCase() !== 'mermaid') return false;
+        return `<div class="kilroy-mermaid"><pre><code>${escapeHtml(text)}</code></pre></div>`;
+      },
+    },
+  });
+
   return instance;
+}
+
+let mermaidSeq = 0;
+
+// Categorical series colors for pie and xychart, checked for colorblind
+// separation against --bg in each theme. Slot 1 is the Kilroy accent.
+const CHART_COLORS = {
+  light: ['#C8642A', '#257de0', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+  dark: ['#C8642A', '#338ced', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
+};
+
+// Mermaid is large, so it loads only when a post contains a diagram.
+async function renderMermaid(container: HTMLElement, isStale: () => boolean) {
+  const els = container.querySelectorAll<HTMLElement>('.kilroy-mermaid');
+  if (!els.length) return;
+  const { default: mermaid } = await import('mermaid');
+  const css = getComputedStyle(document.documentElement);
+  const cssVar = (name: string) => css.getPropertyValue(name).trim();
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const series = dark ? CHART_COLORS.dark : CHART_COLORS.light;
+  mermaid.initialize({
+    startOnLoad: false,
+    // strict sanitizes labels with DOMPurify, so render() output is safe for innerHTML.
+    securityLevel: 'strict',
+    // Gantt draws at 1200px and scales down, shrinking its text; match the column.
+    gantt: { useWidth: container.clientWidth, axisFormat: '%b %d' },
+    theme: 'base',
+    themeVariables: {
+      darkMode: dark,
+      ...Object.fromEntries(series.map((color, i) => [`pie${i + 1}`, color])),
+      // Section colors for timeline and mindmap; the dark label clears 3.6:1 on every slot.
+      ...Object.fromEntries(series.flatMap((color, i) => [[`cScale${i}`, color], [`cScaleLabel${i}`, '#1C1917']])),
+      pieOpacity: '1',
+      pieStrokeColor: cssVar('--bg'),
+      pieOuterStrokeColor: cssVar('--bg'),
+      xyChart: { plotColorPalette: series.join(',') },
+      background: cssVar('--bg'),
+      primaryColor: cssVar('--bg-surface'),
+      primaryTextColor: cssVar('--text'),
+      primaryBorderColor: cssVar('--text-muted'),
+      lineColor: cssVar('--text-muted'),
+      edgeLabelBackground: cssVar('--bg'),
+      secondaryColor: cssVar('--bg-inset'),
+      tertiaryColor: cssVar('--bg-hover'),
+      fontFamily: cssVar('--font-sans'),
+    },
+  });
+  for (const el of els) {
+    // Keep the source: a theme change re-renders over the previous SVG.
+    const source = (el.dataset.source ??= el.textContent ?? '');
+    try {
+      if (!(await mermaid.parse(source, { suppressErrors: true }))) continue;
+      const { svg } = await mermaid.render(`kilroy-mermaid-${++mermaidSeq}`, source);
+      if (isStale()) return;
+      el.innerHTML = svg;
+    } catch (error) {
+      console.warn('Mermaid render failed', error);
+    }
+  }
 }
 
 const fallbackMarkdown = buildMarked(null);
@@ -343,6 +413,28 @@ export function Markdown({ content, className }: { content: string; className?: 
 
     return () => {
       for (const root of roots) root.unmount();
+    };
+  }, [html]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container?.querySelector('.kilroy-mermaid')) return;
+
+    let generation = 0;
+    let cancelled = false;
+    const run = () => {
+      const current = ++generation;
+      renderMermaid(container, () => cancelled || current !== generation).catch((error) => {
+        console.error('Failed to load Mermaid', error);
+      });
+    };
+    run();
+    // Diagram colors come from the theme tokens, so redraw on theme toggle.
+    const observer = new MutationObserver(run);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => {
+      cancelled = true;
+      observer.disconnect();
     };
   }, [html]);
 

@@ -673,6 +673,18 @@ a:hover { color: var(--accent-hover); }
   font-size: 0.85rem;
 }
 
+.prose .kilroy-mermaid:has(svg) {
+  margin: 1.25em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* Sankey links blend with multiply, which turns black on a dark surface.
+   !important beats Mermaid's id-scoped stylesheet inside the SVG. */
+[data-theme="dark"] .prose .kilroy-mermaid .link {
+  mix-blend-mode: normal !important;
+}
+
 /* Shiki syntax highlighting — dual theme via CSS vars */
 .prose pre.shiki {
   background: var(--code-block-bg);
