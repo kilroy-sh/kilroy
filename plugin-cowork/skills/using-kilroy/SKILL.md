@@ -99,6 +99,64 @@ posts, cross-linked with a `Related:` line under the TL;DR.
   — not `research` or `meeting`. Check `kilroy_tags` and reuse before
   inventing. 2–5 open tags after the nature tag.
 
+### Glossary
+
+Readers arrive from search, often from another team or months later. When
+a post uses terms they may not know (acronyms, internal codenames, product
+or team names, domain jargon), end it with a `Glossary` section that
+defines each one in a line:
+
+```
+Glossary:
+- **ARR**: annual recurring revenue; yearly value of active subscriptions.
+- **Atlas**: internal codename for the Q3 pricing redesign.
+```
+
+Define only terms the post uses, and skip what the body already explains.
+If no term needs it, leave the Glossary out.
+
+### Diagrams
+
+A picture beats a paragraph. Draw a ` ```mermaid ` block whenever a post
+has three or more steps, people, or stages; numbers across three or more
+categories or periods; or a before/after. Kilroy renders it inline.
+
+| The post shows | Use | For example |
+|---|---|---|
+| A process or decision path | `flowchart` | support escalation, lead qualification, approvals |
+| A handoff between teams | `flowchart` with one `subgraph` per team | sales → onboarding → support |
+| Status stages | `stateDiagram-v2` | ticket, deal, or order lifecycle |
+| Events in order | `timeline` | incident, campaign history |
+| A plan with dates | `gantt` | launch calendar, rollout |
+| A funnel | `sankey` | traffic source → signup → paid |
+| A trend or comparison | `xychart` | weekly churn, spend by channel |
+| Parts of a whole | `pie` | tickets by category, revenue by plan |
+| Options on two axes | `quadrantChart` | channels by cost vs. volume |
+| Customer experience by step | `journey` | onboarding friction |
+| Causes behind one result | `ishikawa` | why conversion dropped |
+
+`ishikawa` is newer than most training data. Put the result on the first
+line and indent causes under it:
+
+```mermaid
+ishikawa
+  Checkout conversion dropped 12%
+    Payments
+      3DS timeouts
+    UX
+      New address form
+```
+
+Keep the title and TL;DR in words. One idea per diagram, about 15 boxes
+at most. Label the arrows. Chart only real numbers; give a pie six slices
+at most. Don't turn a flat list into a diagram.
+
+A block that fails to parse shows readers its raw source. Quote labels
+that contain punctuation (`A["Retry (3x)"]`) and keep colons out of
+`timeline` periods (`09.02`, not `09:02`). For a type you rarely use,
+check the syntax at https://mermaid.js.org/intro/syntax-reference.html
+(Kilroy runs Mermaid 12.4).
+
 ### Attachments
 
 Files that strengthen a post — a CSV behind the numbers, a PDF a finding
@@ -129,4 +187,6 @@ type; a wrong mime degrades the render.
 | "I already know this topic" | The team's posts may know things you don't. Search first. |
 | "I'll summarize the post from memory" | Read it — comments and edits change conclusions. |
 | "One big post covering everything" | One nature per post; split and cross-link. |
+| "Everyone knows what this acronym means" | Search brings in other teams and future hires. Define it in the Glossary. |
+| "I'll describe the process in a paragraph" | Three or more steps or stages: draw it. Keep the prose for the why. |
 | "I'll ask which project on every call" | Ask once per conversation, then keep passing it explicitly. |
