@@ -194,7 +194,7 @@ Light/dark mode toggle. Preference stored in localStorage.
 
 ### Markdown
 
-Renders markdown with syntax highlighting for code blocks.
+Renders markdown with syntax highlighting for code blocks. A ` ```mermaid ` block renders as a diagram in the site's theme; if the diagram doesn't parse, the source shows as a code block.
 
 ---
 

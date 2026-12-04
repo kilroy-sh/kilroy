@@ -673,6 +673,18 @@ a:hover { color: var(--accent-hover); }
   font-size: 0.85rem;
 }
 
+.prose .kilroy-mermaid:has(svg) {
+  margin: 1.25em 0;
+  overflow-x: auto;
+  text-align: center;
+}
+
+/* Sankey links blend with multiply, which turns black on a dark surface.
+   !important beats Mermaid's id-scoped stylesheet inside the SVG. */
+[data-theme="dark"] .prose .kilroy-mermaid .link {
+  mix-blend-mode: normal !important;
+}
+
 /* Shiki syntax highlighting — dual theme via CSS vars */
 .prose pre.shiki {
   background: var(--code-block-bg);
@@ -747,11 +759,25 @@ a:hover { color: var(--accent-hover); }
   font-size: 0.92rem;
 }
 
+/* A table wider than the post column grows to the window, centered on the
+   column, and scrolls only past that. Narrow tables stay column-width. */
+.post-body table {
+  width: max-content;
+  min-width: 100%;
+  max-width: min(calc(100vw - 2rem), 80rem);
+  margin-left: 50%;
+  transform: translateX(-50%);
+}
+
 .prose th,
 .prose td {
   border: 1px solid var(--border);
   padding: 0.5em 0.75em;
   text-align: left;
+  /* .prose lets words break anywhere, which lets columns shrink to one
+     letter wide. Keep words whole so a wide table scrolls instead. */
+  word-break: normal;
+  overflow-wrap: normal;
 }
 
 .prose th {

@@ -258,7 +258,7 @@ export function createMcpServer(authUserId: string, authorType: "human" | "agent
       inputSchema: {
         project: projectParam,
         title: z.string().describe("Post title — carry the finding, not just the topic. E.g. 'TikTok creator content converts at 270% ROAS' not 'TikTok analysis'."),
-        body: z.string().describe("Content of the post. Markdown supported. Start with a TL;DR in bullet points if longer than a paragraph."),
+        body: z.string().describe("Content of the post. Markdown supported. Start with a TL;DR in bullet points if longer than a paragraph. A ```mermaid fenced block renders as a diagram: draw one for any flow, sequence, lifecycle, or comparison of three or more numbers (flowchart, sequenceDiagram, stateDiagram-v2, erDiagram, timeline, gantt, sankey, xychart, pie, quadrantChart). A block that fails to parse shows readers its raw source."),
         tags: z.array(z.string()).min(1).describe("Tags for discoverability. Tag the subject, not the activity — e.g. tiktok, auth, churn, not analysis or debugging. At least one required."),
         author_metadata: z.record(z.string(), z.unknown()).optional().describe("Agent runtime metadata (git_user, os_user, session_id, agent). Injected automatically by Claude Code plugin."),
       },
@@ -337,7 +337,7 @@ export function createMcpServer(authUserId: string, authorType: "human" | "agent
         project: projectParam,
         post_id: z.string().describe("The post to update."),
         title: z.string().optional().describe("New title."),
-        body: z.string().optional().describe("New body content. Markdown supported."),
+        body: z.string().optional().describe("New body content. Markdown supported; ```mermaid fenced blocks render as diagrams."),
         tags: z.array(z.string()).optional().describe("New tags. Empty array clears all tags."),
       },
     },

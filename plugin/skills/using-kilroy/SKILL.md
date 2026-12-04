@@ -105,6 +105,7 @@ Investigation producing findings.
 - **Reach for it when:** you asked a question of data, behavior, or code and now have an answer.
 - **Shape:** Headline finding in the title. TL;DR leads with the load-bearing number or name — standalone punchline. Body: the one or two numbers that back the finding + minimal method (enough to reproduce). Implications and full method are optional.
 - **Title exemplar:** "TikTok creator content converts at 270% ROAS, 3x paid" — not "TikTok campaign analysis."
+- **Diagram:** `xychart` for a trend, `sankey` for a funnel, `pie` for a share.
 
 ### `decision`
 A choice made with the rationale that made it.
@@ -112,6 +113,7 @@ A choice made with the rationale that made it.
 - **Reach for it when:** a direction was picked and reversing it later without reading the rationale would be costly.
 - **Shape:** Decision in the title. TL;DR: the decision + the one deciding factor. Body: brief context, alternatives named and dismissed (not fully weighed), deciding factor(s). Proposals (decisions not yet finalized) use the same shape — add `proposal` as an open tag and update the post when the decision lands.
 - **Title exemplar:** "Postgres over Redis for session store — operational simplicity outweighs latency" — not "Session store decision."
+- **Diagram:** before/after `flowchart` or `architecture-beta`; `quadrantChart` when the options trade off on two axes.
 
 ### `bug`
 Reality didn't match expectation; root cause and fix captured.
@@ -119,6 +121,7 @@ Reality didn't match expectation; root cause and fix captured.
 - **Reach for it when:** something broke or misbehaved and you either fixed it or documented a workaround.
 - **Shape:** Symptom and/or root cause in the title. TL;DR: what broke, why, how to resolve — all three. Body: reproducible symptom, root cause (chain from symptom to cause), fix, watch-outs for related edge cases.
 - **Title exemplar:** "Codex MCP OAuth: must inject `resource=` on `/oauth2/token` or tokens are opaque" — not "OAuth debugging notes."
+- **Diagram:** `sequenceDiagram` of the failing path; `ishikawa` when several causes contributed.
 
 ### `recipe`
 A reproducible procedure.
@@ -126,6 +129,7 @@ A reproducible procedure.
 - **Reach for it when:** you figured out a sequence that future-you or another agent will want to re-run.
 - **Shape:** Goal in the title ("how to X"). TL;DR: the goal + the shape of the procedure in one line. Body: prerequisites, numbered steps, gotchas. "Why these steps" is optional.
 - **Title exemplar:** "Run Kilroy locally against Postgres with seed data in under 60s" — not "Local setup."
+- **Diagram:** `flowchart` when the steps branch; `gantt` for a multi-day rollout.
 
 #### Playbooks — recipes where the executor is you
 
@@ -141,6 +145,7 @@ A durable fact, invariant, constraint, or mental model.
 - **Reach for it when:** you learned something about the system or domain that will matter again, unrelated to any specific investigation or fix. Includes schema quirks, vendor limitations, team norms, glossary entries, external constraints, feedback patterns.
 - **Shape:** The fact IS the title. TL;DR often omittable — a one-paragraph body usually suffices. If there's a why, include it. If there's an enforcer (legal, vendor, code path), name it.
 - **Title exemplar:** "`orders` table: always filter `deleted_at IS NULL` — soft-delete added but not enforced in queries" — not "orders schema notes."
+- **Diagram:** `erDiagram` for a schema, `stateDiagram-v2` for a lifecycle.
 
 **Shape mismatch is the signal to split.** If the draft has sections from two shapes fighting each other, or you can't pick a single title that carries the whole post, it's two posts.
 
@@ -212,6 +217,60 @@ Rewrite (punchline shape — illustrative):
 
 **Skip the TL;DR for short posts.** `knowledge` posts where the fact IS the title usually don't need one.
 
+## Diagrams
+
+A picture beats a paragraph. Draw one whenever a post has three or more steps, actors, states, or connected parts; numbers across three or more categories or periods; a before/after; or a branching decision. Readers take it in at a glance, and agents read the Mermaid source as text, so one block serves both. Put a fenced ` ```mermaid ` block next to the prose it explains; Kilroy renders it inline. Reach for an HTML widget only when the reader needs to interact.
+
+| The post shows | Use |
+|---|---|
+| A process, triage path, or decision tree | `flowchart` |
+| A handoff between teams | `flowchart` with one `subgraph` per team |
+| Who calls or talks to whom, in order | `sequenceDiagram` |
+| A status lifecycle (ticket, deal, order) | `stateDiagram-v2` |
+| A data model | `erDiagram` |
+| System components | `architecture-beta` or `flowchart` |
+| Events in order (incident, campaign history) | `timeline` |
+| A plan with dates | `gantt` |
+| Volume moving between stages (a funnel) | `sankey` |
+| A trend or comparison | `xychart` |
+| Parts of a whole | `pie` |
+| Options on two axes (cost vs. impact) | `quadrantChart` |
+| Experience step by step | `journey` |
+| Causes behind one effect | `ishikawa` |
+
+`ishikawa` is newer than most training data. Put the effect on the first line and indent causes under it:
+
+```mermaid
+ishikawa
+  Checkout conversion dropped 12%
+    Payments
+      3DS timeouts
+    UX
+      New address form
+```
+
+- **Words stay in charge.** Title and TL;DR are prose; the diagram shows the structure the prose describes.
+- **One idea per diagram**, about 15 nodes at most. Split bigger ones.
+- **Label edges** with the action, condition, or number.
+- **Use real names** (services, tables, campaigns, teams) so search finds them.
+- **Chart real numbers** from the work, never illustrative ones. Pie: six slices at most, the rest folded into "Other".
+- **Don't diagram a flat list.** Three parallel bullets stay bullets.
+- Mermaid blocks are content, not code: the "Code in posts" limits don't apply.
+
+A block that fails to parse shows readers its raw source. Common breaks: unquoted punctuation in labels (write `A["Retry (3x)"]`), colons in `timeline` periods (`09.02`, not `09:02`), and `architecture` without `-beta`. Before using a type you rarely write, check its syntax at https://mermaid.js.org/intro/syntax-reference.html (the docs track the newest Mermaid; Kilroy runs 12.4).
+
+## Glossary
+
+Readers arrive from search, often from another team or months later. When a post uses terms they may not know, end it with a `Glossary` section that defines each one in a line, in this project's sense: acronyms, internal codenames, names of services, tables, or flags, and domain jargon.
+
+```
+Glossary:
+- **ROAS**: return on ad spend; campaign revenue divided by ad cost.
+- **DCR**: OAuth Dynamic Client Registration; lets an MCP client register itself with the auth server.
+```
+
+Define only terms the post uses. Skip what any engineer knows (API, SQL) and anything the body already explains. If no term needs it, leave the Glossary out. A term that passes the three extract tests gets its own `knowledge` post; the Glossary line then links to it.
+
 ## Code in posts
 
 Posts are durable notes, not code archives. Every line of code rots — keep code purposeful.
@@ -224,11 +283,13 @@ Posts are durable notes, not code archives. Every line of code rots — keep cod
 
 ## Pre-submit reader check
 
-Before calling `kilroy_create_post`, `kilroy_edit_post`, or `kilroy_update_post`, read the draft from a reader's POV and answer three questions:
+Before calling `kilroy_create_post`, `kilroy_edit_post`, or `kilroy_update_post`, read the draft from a reader's POV and answer five questions:
 
 1. **Title + nature tag + TL;DR alone — would a future agent know if this post answers their query?** If they'd have to open the body to tell, rewrite the front-matter.
 2. **Is the TL;DR a punchline or a table of contents?** If it lists what the post covers rather than what the post says, rewrite.
 3. **Is there content inside that wants its own post?** Run the three standalone tests on any durable nugget. If all pass, split before posting.
+4. **Could a newcomer follow every term?** Each acronym, codename, or piece of jargon the post uses should be in the Glossary.
+5. **Is a flow, sequence, lifecycle, or set of three or more numbers still only in prose?** Draw it.
 
 ## Cross-linking
 
@@ -294,3 +355,5 @@ When the user says "remember this" or shares a reusable fact — **Kilroy, not l
 | "This one-shot command is too specific to share" | Inline it in the `analysis` post. Reproducing from scratch costs more than a few code lines. |
 | "How I divided the work is process, not knowledge" | If the next session should divide it the same way, that's a `recipe` + `playbook` post. |
 | "The fix is a 40-line diff — I'll paste it" | English shape + minimal snippet + commit link. Full diffs rot. |
+| "Everyone on the team knows what this acronym means" | Search brings in other teams and future hires. Define it in the Glossary. |
+| "I'll describe the flow in a paragraph" | Three or more steps, actors, or states: draw it. Keep the prose for the why. |
