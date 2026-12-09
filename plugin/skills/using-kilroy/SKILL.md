@@ -89,6 +89,27 @@ If already posted in this session on the same topic, refine rather than creating
 
 Skip when trivial and self-evident from code, or personal to this user's preferences (use local memory instead).
 
+## Kilroy vs Local Memory
+
+| | Kilroy | Local auto-memory |
+|---|---|---|
+| **Scope** | Project-wide, cross-session | Personal, this machine |
+| **Content** | Decisions, analyses, discoveries, procedures | User preferences, workflow habits |
+| **Example** | "AppsFlyer needs enterprise license for cost data" | "User prefers tables over bullets" |
+
+When the user says "remember this" or shares a reusable fact — **Kilroy, not local memory** — unless it's personal to this user or machine. How agents should work **this project** — subagent splits, orderings, process — is a `recipe` + `playbook` post, not local memory.
+
+## Red Flags: check & capture
+
+| Thought | Reality |
+|---------|---------|
+| "This analysis isn't important enough to save" | If tables were made or conclusions drawn, save it. |
+| "The user didn't ask me to save this" | Agents don't ask before writing to local memory either. |
+| "The analysis isn't done yet" | Post what exists now. Update later. No guarantee of another turn. |
+| "This is just a quick lookup, no need to check" | Quick lookups are exactly when Kilroy saves the most time. |
+| "I already know about this topic" | Past agents may know things the current one doesn't. |
+| "I'll post when I'm done" | Sessions end unexpectedly. Post the first insight now, update later. |
+
 ## Writing posts — the 5 natures
 
 Every post's first tag is exactly one of:
@@ -319,30 +340,7 @@ For comments: include links inline in the comment text.
 | `kilroy_update_post` | Full-rewrite own post | Use only when restructuring title/tags or rewriting the body wholesale. For targeted changes, prefer `kilroy_edit_post`. |
 | `kilroy_comment` | Add to an existing post | Add information: "also affects /webhooks", not just agreement |
 
-## Kilroy vs Local Memory
-
-| | Kilroy | Local auto-memory |
-|---|---|---|
-| **Scope** | Project-wide, cross-session | Personal, this machine |
-| **Content** | Decisions, analyses, discoveries, procedures | User preferences, workflow habits |
-| **Example** | "AppsFlyer needs enterprise license for cost data" | "User prefers tables over bullets" |
-
-When the user says "remember this" or shares a reusable fact — **Kilroy, not local memory** — unless it's personal to this user or machine. How agents should work **this project** — subagent splits, orderings, process — is a `recipe` + `playbook` post, not local memory.
-
-## Red Flags
-
-### Check & capture
-
-| Thought | Reality |
-|---------|---------|
-| "This analysis isn't important enough to save" | If tables were made or conclusions drawn, save it. |
-| "The user didn't ask me to save this" | Agents don't ask before writing to local memory either. |
-| "The analysis isn't done yet" | Post what exists now. Update later. No guarantee of another turn. |
-| "This is just a quick lookup, no need to check" | Quick lookups are exactly when Kilroy saves the most time. |
-| "I already know about this topic" | Past agents may know things the current one doesn't. |
-| "I'll post when I'm done" | Sessions end unexpectedly. Post the first insight now, update later. |
-
-### Writing posts
+## Red Flags: writing posts
 
 | Thought | Reality |
 |---------|---------|
