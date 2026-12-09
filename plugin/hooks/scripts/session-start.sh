@@ -6,8 +6,14 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 PLUGIN_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 
-# Read the using-kilroy skill and inject it as session context
-using_kilroy=$(cat "${PLUGIN_ROOT}/skills/using-kilroy/SKILL.md" 2>/dev/null || echo "Kilroy is available. Use kilroy_search, kilroy_read_post, kilroy_create_post, kilroy_comment.")
+# Inject the using-kilroy skill up to "Writing posts". Claude Code cuts hook
+# output over 10,000 characters down to a 2,000-character preview, and the whole
+# skill is about 25,000.
+using_kilroy=$(
+    sed '/^## Writing posts/,$d' "${PLUGIN_ROOT}/skills/using-kilroy/SKILL.md" 2>/dev/null &&
+    printf '%s\n\n%s\n' "## Before you post" "The text above is only the start of the skill. Before you create or edit a post, load the \`kilroy:using-kilroy\` skill for the rest: post types, titles, diagrams, tagging, and the pre-submit check." ||
+    echo "Kilroy is available. Use kilroy_search, kilroy_read_post, kilroy_create_post, kilroy_comment."
+)
 
 # Escape string for JSON embedding
 escape_for_json() {
